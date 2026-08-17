@@ -17,12 +17,21 @@ redis_client: redis.Redis = None
 limiter = None
 
 
+def get_active_limiter():
+    global limiter
+    if limiter is None:
+        limiter = TokenBucket(capacity=DEFAULT_CAPACITY, refill_rate=DEFAULT_REFILL_RATE)
+    return limiter
+
+
 class DynamicLimiterWrapper:
     """Delegates rate limiting evaluation to active global limiter (Redis or In-Memory)."""
     async def allow_request_async(self, key: str, tokens: float = 1.0):
-        if hasattr(limiter, "allow_request_async"):
-            return await limiter.allow_request_async(key, tokens)
-        return limiter.allow_request(key, tokens)
+        active_limiter = get_active_limiter()
+        if hasattr(active_limiter, "allow_request_async"):
+            return await active_limiter.allow_request_async(key, tokens)
+        return active_limiter.allow_request(key, tokens)
+
 
 
 @asynccontextmanager
