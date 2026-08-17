@@ -94,7 +94,9 @@ class RedisTokenBucket(AbstractRateLimiter):
         self,
         key: str = "default",
         tokens: float = 1.0,
-        timestamp: Optional[float] = None
+        timestamp: Optional[float] = None,
+        capacity: Optional[float] = None,
+        refill_rate: Optional[float] = None
     ) -> Tuple[bool, float, float]:
         """
         Execute atomic Token Bucket Lua script in Redis.
@@ -104,12 +106,14 @@ class RedisTokenBucket(AbstractRateLimiter):
         """
         redis_key = f"{self.key_prefix}{key}"
         ts_arg = str(timestamp) if timestamp and timestamp > 0 else "0"
+        cap_str = str(capacity) if capacity is not None and capacity > 0 else str(self.capacity)
+        refill_str = str(refill_rate) if refill_rate is not None and refill_rate > 0 else str(self.refill_rate)
 
         res = await self.loader.eval_script(
             self.client,
             "token_bucket",
             keys=[redis_key],
-            args=[str(self.capacity), str(self.refill_rate), str(tokens), ts_arg]
+            args=[cap_str, refill_str, str(tokens), ts_arg]
         )
 
         is_allowed = bool(int(res[0]))
@@ -117,6 +121,7 @@ class RedisTokenBucket(AbstractRateLimiter):
         reset_time = float(res[2])
 
         return is_allowed, remaining_tokens, reset_time
+
 
     def allow_request(self, key: str = "default", tokens: float = 1.0) -> Tuple[bool, float, float]:
         """Synchronous wrapper guard for async Redis token bucket."""

@@ -73,13 +73,20 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Register Starlette Rate Limit Middleware
+from src.db.database import async_session_factory
+from src.services.key_authenticator import APIKeyAuthenticator
+
+authenticator = APIKeyAuthenticator(session_factory=async_session_factory)
+
+# Register Starlette Rate Limit Middleware with Control-Plane Authenticator
 app.add_middleware(
     RateLimitMiddleware,
     limiter=DynamicLimiterWrapper(),
     capacity=DEFAULT_CAPACITY,
-    refill_rate=DEFAULT_REFILL_RATE
+    refill_rate=DEFAULT_REFILL_RATE,
+    authenticator=authenticator
 )
+
 
 
 @app.get("/")

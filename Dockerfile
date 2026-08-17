@@ -20,10 +20,12 @@ ENV PYTHONPATH="/app:/root/.local/lib/python3.11/site-packages:${PYTHONPATH}" \
     PORT=8000 \
     WORKERS=4
 
-# Copy application source code, Lua scripts, and config
+# Copy application source code, Lua scripts, config, and scripts
 COPY src ./src
 COPY config ./config
+COPY scripts ./scripts
 COPY pyproject.toml .
+
 
 EXPOSE 8000
 

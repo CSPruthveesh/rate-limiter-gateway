@@ -11,7 +11,9 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 TARGET_URL = os.getenv("GATEWAY_URL", "http://localhost:8000/api/v1/resource")
 CONCURRENCY = 50
+TOTAL_REQUESTS = 2000
 API_KEY = os.getenv("TEST_API_KEY", "test_key_free")
+
 
 
 async def worker(client: httpx.AsyncClient, target_url: str, num_requests: int, latencies: List[float], status_codes: Dict[int, int], lock: asyncio.Lock):
