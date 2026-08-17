@@ -1,6 +1,27 @@
 version: '3.8'
 
 services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rate_limiter_gateway
+    ports:
+      - "8000:8000"
+    environment:
+      - ENV=production
+      - PORT=8000
+      - REDIS_URL=redis://redis:6379/0
+      - POSTGRES_USER=gateway_user
+      - POSTGRES_PASSWORD=gateway_pass
+      - POSTGRES_DB=rate_limiter_db
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - FAIL_SAFE_MODE=FAIL_OPEN
+    depends_on:
+      - redis
+      - postgres
+
   redis:
     image: redis:7.2-alpine
     container_name: rate_limiter_redis
