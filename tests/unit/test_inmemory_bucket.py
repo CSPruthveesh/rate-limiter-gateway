@@ -74,3 +74,67 @@ def test_token_bucket_capacity_cap_enforcement():
     allowed, remaining, _ = bucket.allow_request("client_1", tokens=1.0)
     assert allowed is True
     assert pytest.approx(remaining, abs=1e-2) == 4.0
+
+
+def test_token_bucket_multithread_safety():
+    """Verify multi-threaded concurrent access yields zero race condition quota leaks."""
+    import threading
+
+    # Capacity = 100, Refill rate = 0.0001 (negligible refill during test execution)
+    bucket = TokenBucket(capacity=100.0, refill_rate=0.0001)
+
+    results = []
+    results_lock = threading.Lock()
+
+    def worker():
+        for _ in range(15):
+            allowed, _, _ = bucket.allow_request("concurrent_client", tokens=1.0)
+            with results_lock:
+                results.append(allowed)
+
+    # Launch 10 concurrent threads (10 threads * 15 requests = 150 requests total)
+    threads = [threading.Thread(target=worker) for _ in range(10)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(results) == 150
+    allowed_count = sum(1 for r in results if r is True)
+    denied_count = sum(1 for r in results if r is False)
+
+    # Exactly 100 allowed, 50 denied
+    assert allowed_count == 100
+    assert denied_count == 50
+
+
+def test_sliding_window_log_multithread_safety():
+    """Verify SlidingWindowLog thread safety under 10 concurrent threads."""
+    import threading
+    from src.core.sliding_window_log import SlidingWindowLog
+
+    limiter = SlidingWindowLog(window_seconds=60.0, max_limit=100)
+
+    results = []
+    results_lock = threading.Lock()
+
+    def worker():
+        for _ in range(15):
+            allowed, _, _ = limiter.allow_request("concurrent_client", tokens=1.0)
+            with results_lock:
+                results.append(allowed)
+
+    # Launch 10 concurrent threads (150 requests total)
+    threads = [threading.Thread(target=worker) for _ in range(10)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(results) == 150
+    allowed_count = sum(1 for r in results if r is True)
+    denied_count = sum(1 for r in results if r is False)
+
+    assert allowed_count == 100
+    assert denied_count == 50
+
