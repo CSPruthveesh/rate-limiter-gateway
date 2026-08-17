@@ -11,12 +11,13 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 TARGET_URL = os.getenv("GATEWAY_URL", "http://localhost:8000/api/v1/resource")
 CONCURRENCY = 50
-TOTAL_REQUESTS = 2000
+API_KEY = os.getenv("TEST_API_KEY", "test_key_free")
 
 
 async def worker(client: httpx.AsyncClient, target_url: str, num_requests: int, latencies: List[float], status_codes: Dict[int, int], lock: asyncio.Lock):
-    headers = {"X-API-Key": "benchmark_user_key"}
+    headers = {"X-API-Key": API_KEY}
     for _ in range(num_requests):
+
         t0 = time.perf_counter()
         try:
             resp = await client.get(target_url, headers=headers)
@@ -73,10 +74,10 @@ async def run_benchmark():
             print(f"Target: HTTP Server ({TARGET_URL})")
     except Exception:
         use_asgi = True
-        url = "/api/v1/resource"
-        print(f"Target: In-Process ASGI Engine ({url})")
-
+    print(f"Target:             {url}")
+    print(f"Active API Key:     {API_KEY}")
     print(f"Concurrent Workers: {CONCURRENCY}")
+
     print(f"Total Requests:     {TOTAL_REQUESTS:,}")
     print("-" * 70)
 
