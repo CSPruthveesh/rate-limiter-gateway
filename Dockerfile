@@ -1,25 +1,16 @@
-# Stage 1: Build & Dependency Installation
-FROM python:3.11-slim AS builder
+FROM python:3.11-slim
 
 WORKDIR /app
 
-# Install system build dependencies
+# Install system build dependencies for C/Postgres drivers
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
+# Copy requirements and install Python dependencies
 COPY requirements.txt .
-RUN pip install --no-cache-dir --user -r requirements.txt
-
-# Stage 2: Final Production Runtime Container
-FROM python:3.11-slim AS runner
-
-WORKDIR /app
-
-# Copy installed Python packages from builder stage
-COPY --from=builder /root/.local /root/.local
-ENV PATH=/root/.local/bin:$PATH
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application source code, Lua scripts, and config
 COPY src ./src
