@@ -1,6 +1,8 @@
 import os
 import time
+from typing import Optional
 from contextlib import asynccontextmanager
+
 import redis.asyncio as redis
 from fastapi import FastAPI
 from starlette.requests import Request
@@ -26,11 +28,21 @@ def get_active_limiter():
 
 class DynamicLimiterWrapper:
     """Delegates rate limiting evaluation to active global limiter (Redis or In-Memory)."""
-    async def allow_request_async(self, key: str, tokens: float = 1.0):
+    async def allow_request_async(
+        self,
+        key: str,
+        tokens: float = 1.0,
+        capacity: Optional[float] = None,
+        refill_rate: Optional[float] = None
+    ):
         active_limiter = get_active_limiter()
         if hasattr(active_limiter, "allow_request_async"):
-            return await active_limiter.allow_request_async(key, tokens)
+            try:
+                return await active_limiter.allow_request_async(key, tokens, capacity=capacity, refill_rate=refill_rate)
+            except TypeError:
+                return await active_limiter.allow_request_async(key, tokens)
         return active_limiter.allow_request(key, tokens)
+
 
 
 
